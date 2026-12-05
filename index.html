@@ -430,7 +430,9 @@ input{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radiu
  .wbody{padding:30px 14px 24px}
 }
 @media(max-width:600px){
- .mobile-bottom-note{display:block;margin:0 0 8px;padding:7px 12px;text-align:center;font-style:italic;font-size:12px;color:var(--mu);background:rgba(16,24,42,.68);border:1px solid var(--line);border-radius:10px}
+ @keyframes mobileNotePulse{0%,100%{box-shadow:0 0 0 rgba(34,230,255,0);border-color:var(--line);color:var(--mu)}50%{box-shadow:0 0 12px rgba(34,230,255,.22);border-color:rgba(34,230,255,.48);color:#c8f8ff}}
+ .mobile-bottom-note{display:block;margin:0 0 8px;padding:7px 12px;text-align:center;font-style:italic;font-size:12px;color:var(--mu);background:rgba(16,24,42,.68);border:1px solid var(--line);border-radius:10px;animation:mobileNotePulse 2.4s ease-in-out infinite}
+ @media(prefers-reduced-motion:reduce){.mobile-bottom-note{animation:none}}
  .stage{height:84vh;min-height:560px}
  .bar{gap:7px;padding:6px 9px}
  .legend{gap:4px;padding:5px 8px}
@@ -478,7 +480,7 @@ input{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radiu
   </section>
 
   <section class="view explore" data-view="globe" hidden="">
-    <div class="mobile-bottom-note">(توضیحات پایین صفحه)</div>
+    <div class="mobile-bottom-note">(توضیحات، پایین صفحه)</div>
     <div class="stage glass">
       <div class="bar"><button class="tool" type="button" data-back="">بازگشت ›</button><strong>کرهٔ زمین سه‌بعدی</strong><span class="sp"></span><button class="tool" type="button" data-nav="map">نقشهٔ دوبعدی</button></div>
       <div class="legend" data-legend=""><button type="button" class="chip"><i style="background:#e6f4ff"></i>توندرا</button><button type="button" class="chip"><i style="background:#2fa36b"></i>تایگا</button><button type="button" class="chip"><i style="background:#12a84a"></i>جنگل‌های بارانی استوایی</button><button type="button" class="chip"><i style="background:#e0b043"></i>ساوان</button><button type="button" class="chip"><i style="background:#e4be78"></i>بیابان</button><button type="button" class="chip">پاک‌کردن انتخاب</button></div>
@@ -496,7 +498,7 @@ input{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radiu
   </section>
 
   <section class="view explore" data-view="map" hidden="">
-    <div class="mobile-bottom-note">(توضیحات پایین صفحه)</div>
+    <div class="mobile-bottom-note">(توضیحات، پایین صفحه)</div>
     <div class="stage glass">
       <div class="bar"><button class="tool" type="button" data-back="">بازگشت ›</button><strong>نقشهٔ دوبعدی</strong><span class="sp"></span><button class="tool" type="button" data-nav="globe">کرهٔ سه‌بعدی</button></div>
       <div class="legend" data-legend=""><button type="button" class="chip"><i style="background:#e6f4ff"></i>توندرا</button><button type="button" class="chip"><i style="background:#2fa36b"></i>تایگا</button><button type="button" class="chip"><i style="background:#12a84a"></i>جنگل‌های بارانی استوایی</button><button type="button" class="chip"><i style="background:#e0b043"></i>ساوان</button><button type="button" class="chip"><i style="background:#e4be78"></i>بیابان</button><button type="button" class="chip">پاک‌کردن انتخاب</button></div>
@@ -538,7 +540,32 @@ var __export = (target, all) => {
 };
 
 // virtual:data/geomath.js
+var polyBoundsCache = new WeakMap();
+function getPolyBounds(poly) {
+  let b = polyBoundsCache.get(poly);
+  if (!b) {
+    let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+    for (const [lon, lat] of poly) {
+      minLon = Math.min(minLon, lon);
+      maxLon = Math.max(maxLon, lon);
+      minLat = Math.min(minLat, lat);
+      maxLat = Math.max(maxLat, lat);
+    }
+    b = { minLon, maxLon, minLat, maxLat };
+    polyBoundsCache.set(poly, b);
+  }
+  return b;
+}
+function distanceToPolyBounds(lon, lat, poly) {
+  const b = getPolyBounds(poly);
+  const k = Math.max(0.2, Math.cos(lat * Math.PI / 180));
+  const dx = lon < b.minLon ? (b.minLon - lon) * k : lon > b.maxLon ? (lon - b.maxLon) * k : 0;
+  const dy = lat < b.minLat ? b.minLat - lat : lat > b.maxLat ? lat - b.maxLat : 0;
+  return Math.hypot(dx, dy);
+}
 function pointInPoly(lon, lat, poly) {
+  const b = getPolyBounds(poly);
+  if (lon < b.minLon || lon > b.maxLon || lat < b.minLat || lat > b.maxLat) return false;
   let c = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const [xi, yi] = poly[i];
@@ -604,6 +631,7 @@ function classify(lon, lat) {
   for (const id of ORDER) {
     if (id === hitId) continue;
     for (const poly of BIOME_POLYS[id]) {
+      if (distanceToPolyBounds(lon, lat, poly) >= T) continue;
       const d = edgeDist(lon, lat, poly);
       if (d < nearDist) {
         nearDist = d;
@@ -1133,7 +1161,7 @@ async function createGlobe(host, hooks = {}) {
   controls.minDistance = 1.5;
   controls.maxDistance = 10;
   controls.enablePan = false;
-  controls.autoRotate = true;
+  controls.autoRotate = false;
   controls.autoRotateSpeed = 0.5;
   let autoSpin = true;
   const stopSpin = () => {
@@ -1332,8 +1360,8 @@ async function createGlobe(host, hooks = {}) {
     const delta = previousFrameTime ? Math.min((now - previousFrameTime) / 1000, 0.05) : 1 / 30;
     previousFrameTime = now;
     time += delta;
-    if (autoSpin) earthGroup.rotation.y += 0.12 * delta;
-    if (autoSpin) clouds.rotation.y += 5e-4;
+    if (autoSpin) earthGroup.rotation.y += 0.05 * delta;
+    if (autoSpin) clouds.rotation.y += 0.015 * delta;
     if (focus) {
       const cur = curDirection.copy(camera.position).normalize();
       if (cur.angleTo(focus) < 0.01) focus = null;
@@ -1391,7 +1419,7 @@ async function createGlobe(host, hooks = {}) {
       previousFrameTime = 0;
       lastFrame = 0;
       controls.enabled = true;
-      controls.autoRotate = autoSpin;
+      controls.autoRotate = false;
       renderer.setAnimationLoop(animate);
     },
     stop() {
@@ -1409,7 +1437,7 @@ async function createGlobe(host, hooks = {}) {
     },
     toggleSpin() {
       autoSpin = !autoSpin;
-      controls.autoRotate = autoSpin;
+      controls.autoRotate = false;
     },
     dispose() {
       renderer.setAnimationLoop(null);
