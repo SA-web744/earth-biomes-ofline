@@ -430,7 +430,7 @@ input{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radiu
  .wbody{padding:30px 14px 24px}
 }
 @media(max-width:600px){
- @keyframes mobileNotePulse{0%,100%{box-shadow:0 0 0 rgba(34,230,255,0);border-color:var(--line);color:var(--mu)}50%{box-shadow:0 0 12px rgba(34,230,255,.22);border-color:rgba(34,230,255,.48);color:#c8f8ff}}
+ @keyframes mobileNotePulse{0%,100%{transform:scale(1);background:rgba(16,24,42,.68);box-shadow:0 0 0 rgba(34,230,255,0);border-color:var(--line);color:var(--mu);text-shadow:none}50%{transform:scale(1.025);background:rgba(20,45,68,.96);box-shadow:0 0 18px rgba(34,230,255,.42);border-color:rgba(34,230,255,.85);color:#ffffff;text-shadow:0 0 8px rgba(34,230,255,.65)}}
  .mobile-bottom-note{display:block;margin:0 0 8px;padding:7px 12px;text-align:center;font-style:italic;font-size:12px;color:var(--mu);background:rgba(16,24,42,.68);border:1px solid var(--line);border-radius:10px;animation:mobileNotePulse 2.4s ease-in-out infinite}
  @media(prefers-reduced-motion:reduce){.mobile-bottom-note{animation:none}}
  .stage{height:84vh;min-height:560px}
@@ -1360,8 +1360,8 @@ async function createGlobe(host, hooks = {}) {
     const delta = previousFrameTime ? Math.min((now - previousFrameTime) / 1000, 0.05) : 1 / 30;
     previousFrameTime = now;
     time += delta;
-    if (autoSpin) earthGroup.rotation.y += 0.05 * delta;
-    if (autoSpin) clouds.rotation.y += 0.015 * delta;
+    if (autoSpin) earthGroup.rotation.y += 0.025 * delta;
+    if (autoSpin) clouds.rotation.y += 0.0075 * delta;
     if (focus) {
       const cur = curDirection.copy(camera.position).normalize();
       if (cur.angleTo(focus) < 0.01) focus = null;
