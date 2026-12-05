@@ -1142,7 +1142,7 @@ async function createGlobe(host, hooks = {}) {
   };
   controls.addEventListener("start", stopSpin);
   controls.addEventListener("end", stopSpin);
-  const ambientLight = new THREE.AmbientLight(6579300, 0.48);
+  const ambientLight = new THREE.AmbientLight(6579300, 0.56);
   ambientLight.name = "ambientLight";
   scene.add(ambientLight);
   const sunLight = new THREE.DirectionalLight(16777215, 1.5);
@@ -1641,7 +1641,7 @@ function createMap(host) {
     drawLand(b, W, H);
     if (img) {
       b.drawImage(img, 0, 0, W, H);
-      b.fillStyle = "rgba(4,10,24,0.3)";
+      b.fillStyle = "rgba(4,10,24,0.22)";
       b.fillRect(0, 0, W, H);
     }
     drawGraticule(b, W, H);
