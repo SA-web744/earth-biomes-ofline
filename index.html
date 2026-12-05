@@ -1142,7 +1142,7 @@ async function createGlobe(host, hooks = {}) {
   };
   controls.addEventListener("start", stopSpin);
   controls.addEventListener("end", stopSpin);
-  const ambientLight = new THREE.AmbientLight(6579300, 0.56);
+  const ambientLight = new THREE.AmbientLight(6579300, 0.64);
   ambientLight.name = "ambientLight";
   scene.add(ambientLight);
   const sunLight = new THREE.DirectionalLight(16777215, 1.5);
