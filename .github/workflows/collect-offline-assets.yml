@@ -1,0 +1,46 @@
+name: Collect offline assets
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/collect-offline-assets.yml"
+  workflow_dispatch:
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prepare folders
+        run: mkdir -p package/assets/vendor/three/build package/assets/vendor/three/examples/jsm/controls package/assets/textures package/assets/fonts
+      - name: Download Three.js r170
+        run: |
+          set -e
+          curl -fL --retry 5 --retry-all-errors https://raw.githubusercontent.com/mrdoob/three.js/r170/build/three.module.js -o package/assets/vendor/three/build/three.module.js
+          curl -fL --retry 5 --retry-all-errors https://raw.githubusercontent.com/mrdoob/three.js/r170/examples/jsm/controls/OrbitControls.js -o package/assets/vendor/three/examples/jsm/controls/OrbitControls.js
+      - name: Download Earth textures
+        run: |
+          set -e
+          base=https://raw.githubusercontent.com/mrdoob/three.js/r170/examples/textures/planets
+          for f in earth_atmos_2048.jpg earth_normal_2048.jpg earth_specular_2048.jpg earth_clouds_1024.png; do
+            curl -fL --retry 5 --retry-all-errors "$base/$f" -o "package/assets/textures/$f"
+          done
+      - name: Download local font files
+        run: |
+          set -e
+          curl -fL --retry 5 --retry-all-errors https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2JL7SUc.woff2 -o package/assets/fonts/inter-cyrillic-ext.woff2
+          curl -fL --retry 5 --retry-all-errors https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2 -o package/assets/fonts/inter-cyrillic.woff2
+          curl -fL --retry 5 --retry-all-errors https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2ZL7SUc.woff2 -o package/assets/fonts/inter-greek-ext.woff2
+          curl -fL --retry 5 --retry-all-errors https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1pL7SUc.woff2 -o package/assets/fonts/inter-greek.woff2
+          curl -fL --retry 5 --retry-all-errors https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2pL7SUc.woff2 -o package/assets/fonts/inter-vietnamese.woff2
+          curl -fL --retry 5 --retry-all-errors https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa25L7SUc.woff2 -o package/assets/fonts/inter-latin-ext.woff2
+          curl -fL --retry 5 --retry-all-errors https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2 -o package/assets/fonts/inter-latin.woff2
+          curl -fL --retry 5 --retry-all-errors https://fonts.gstatic.com/s/vazirmatn/v16/Dxxo8j6PP2D_kU2muijlGMWWMmk.woff2 -o package/assets/fonts/vazirmatn-a.woff2
+          curl -fL --retry 5 --retry-all-errors https://fonts.gstatic.com/s/vazirmatn/v16/Dxxo8j6PP2D_kU2muijlE8WWMmk.woff2 -o package/assets/fonts/vazirmatn-b.woff2
+          curl -fL --retry 5 --retry-all-errors https://fonts.gstatic.com/s/vazirmatn/v16/Dxxo8j6PP2D_kU2muijlHcWW.woff2 -o package/assets/fonts/vazirmatn-c.woff2
+      - name: Create asset archive
+        run: cd package && zip -qr ../offline-assets.zip . && cd ..
+      - name: Upload archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-assets
+          path: offline-assets.zip
+          retention-days: 7
